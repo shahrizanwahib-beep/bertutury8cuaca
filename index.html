@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Membuat Soalan Bertutur Cuaca / Creating Weather Speaking Questions</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { 
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif; 
+      background: #f8fafc; 
+      font-size: 1.5rem; 
+      color: #1e293b; 
+      box-sizing: border-box;
+    }
+    .title { font-size: clamp(4rem, 6vw + 2rem, 8rem); line-height: 1.1; font-weight: 800; }
+    .btn { border-radius: 16px; font-weight: 700; padding: 1.2rem 2rem; transition: all .1s ease; cursor: pointer; border: none; font-size: 1.3rem; }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: #059669; color: #fff; }
+    .btn-primary:hover { background: #047857; }
+    .btn-secondary { background: #db2777; color: #fff; }
+    .btn-secondary:hover { background: #be185d; }
+    .btn-ghost { background: #f1f5f9; color: #0b0f19; }
+    .btn-ghost:hover { background: #e2e8f0; }
+    .info-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 20px; padding: 2.5rem; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+    .answer-input { width: 100%; text-align: center; font-size: 1.25rem; padding: 0.5rem; border-bottom: 2px solid #cbd5e1; background: transparent; transition: all 0.2s ease;}
+    .answer-input:focus { outline: none; border-color: #059669; }
+    #toast-container { position: fixed; top: 20px; right: 20px; z-index: 2000; }
+    .toast { background-color: #2d3748; color: white; padding: 0.75rem 1.25rem; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -1px rgba(0,0,0,.06); opacity: 0; transform: translateX(100%); transition: all 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55); }
+    .toast.show { opacity: 1; transform: translateX(0); }
+    @keyframes fade-in { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in { animation: fade-in 0.6s ease-out forwards; }
+    .loader { border: 4px solid #f3f3f3; border-top: 4px solid #059669; border-radius: 50%; width: 24px; height: 24px; animation: spin 2s linear infinite; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .translation { font-size: 0.8em; opacity: 0.9; font-style: italic; font-weight: 500; margin-top: 0.25rem; color: #475569; }
+    .feedback-icon { font-size: 1.5rem; margin-left: 0.5rem; }
+    .ai-box { background: #f0fdf4; border-radius: 8px; padding: 1rem; font-size: 1rem; margin-top: 1rem; min-height: 50px; }
+    .aspect-16-9 {
+      position: relative;
+      width: 100%;
+      padding-top: 56.25%;
+    }
+    .aspect-16-9 img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .progress-bar {
+      height: 6px;
+      background: rgba(255,255,255,0.3);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: #059669;
+      transition: width 0.3s ease;
+    }
+    .slide-content {
+      background: transparent;
+      border-radius: 0;
+      padding: 1rem;
+      box-shadow: none;
+      width: 100%;
+      max-width: none;
+    }
+    .question-card {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 2rem;
+      border-radius: 20px;
+      margin: 1rem 0;
+    }
+    .quiz-option {
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 1.5rem;
+      margin: 1rem 0;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .quiz-option:hover {
+      background: #f1f5f9;
+      border-color: #059669;
+    }
+    .quiz-option.correct {
+      background: #dcfce7;
+      border-color: #059669;
+    }
+    .quiz-option.incorrect {
+      background: #fef2f2;
+      border-color: #dc2626;
+    }
+    .quiz-option.selected {
+      background: #dbeafe;
+      border-color: #3b82f6;
+      transform: scale(1.02);
+    }
+    .question-type-card {
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+    .question-type-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+    }
+    .question-builder {
+      background: #f8fafc;
+      border: 2px dashed #cbd5e1;
+      border-radius: 16px;
+      padding: 2rem;
+      min-height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+    .question-builder.active {
+      background: #dbeafe;
+      border-color: #3b82f6;
+      border-style: solid;
+    }
+    .word-bank {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 1rem 0;
+    }
+    .word-chip {
+      background: #e0e7ff;
+      color: #3730a3;
+      padding: 0.5rem 1rem;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-size: 1rem;
+    }
+    .word-chip:hover {
+      background: #c7d2fe;
+      transform: scale(1.05);
+    }
+    .word-chip.used {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    .speaking-practice {
+      background: linear-gradient(135deg, #fef3c7, #fcd34d);
+      border-radius: 20px;
+      padding: 2rem;
+      margin: 1rem 0;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <div id="toast-container"></div>
+
+  <!-- Progress Bar -->
+  <div class="w-full px-6 sm:px-10 lg:px-16 pt-4">
+    <div class="progress-bar">
+      <div id="progress-fill" class="progress-fill" style="width: 5%"></div>
+    </div>
+  </div>
+
+  <main id="slide-container" class="w-full flex-grow flex flex-col justify-center px-6 sm:px-10 lg:px-16 py-8">
+    <!-- Slides will be rendered here by JavaScript -->
+  </main>
+
+  <div class="w-full px-6 sm:px-10 lg:px-16 mx-auto py-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div id="slide-counter" class="text-sm font-bold text-gray-700 bg-white bg-opacity-80 px-3 py-1 rounded-full">Slaid 1 / 12</div>
+        <div class="flex items-center gap-2">
+          <button id="prevBtn" class="btn btn-ghost">← Sebelumnya / Previous</button>
+          <button id="nextBtn" class="btn btn-primary">Seterusnya / Next →</button>
+        </div>
+    </div>
+    <div class="mt-3 text-center text-sm text-gray-600">
+        Gunakan kekunci <strong>← →</strong> untuk navigasi dan <strong>'f'</strong> untuk skrin penuh
+    </div>
+  </div>
+
+  <script>
+    // Comprehensive slide data for creating speaking questions about weather
+    const slides = [
+      {
+        type: 'title',
+        content: {
+          title: 'Membuat Soalan Bertutur',
+          subtitle: 'Creating Speaking Questions',
+          description: 'Belajar membuat soalan yang baik untuk bertutur tentang cuaca / Learn to create good speaking questions about weather',
+          duration: '45 minit / 45 minutes'
+        }
+      },
+      {
+        type: 'objectives',
+        content: {
+          title: 'Objektif Pembelajaran / Learning Objectives',
+          objectives: [
+            'Mengenal 5 jenis soalan bertutur / Recognize 5 types of speaking questions',
+            'Membuat soalan menggunakan kata tanya yang betul / Create questions using correct question words',
+            'Menyusun soalan dari mudah ke susah / Arrange questions from easy to difficult',
+            'Berlatih bertanya dan menjawab dengan rakan / Practice asking and answering with peers',
+            'Merakam video bertutur dengan yakin / Record speaking videos confidently'
+          ]
+        }
+      },
+      {
+        type: 'lesson',
+        content: {
+          title: 'Mengapa Soalan Bertutur Penting? / Why Are Speaking Questions Important?',
+          description: 'Soalan yang baik membantu kita bertutur dengan lebih yakin dan natural.',
+          translation: 'Good questions help us speak with more confidence and naturally.',
+          examples: [
+            { 
+              skill: 'Memulakan Perbualan / Starting Conversations',
+              example: '"Cuaca hari ini macam mana?" - mudah untuk mula cakap'
+            },
+            { 
+              skill: 'Mengekalkan Perbualan / Maintaining Conversations',
+              example: '"Kenapa awak suka cuaca sejuk?" - buat orang nak cerita lagi'
+            },
+            { 
+              skill: 'Menunjukkan Minat / Showing Interest',
+              example: '"Betul ke esok akan hujan?" - tunjuk kita peduli'
+            }
+          ]
+        }
+      },
+      {
+        type: 'question-types',
+        content: {
+          title: '5 Jenis Soalan Bertutur / 5 Types of Speaking Questions',
+          types: [
+            {
+              name: 'Soalan Ya/Tidak',
+              english: 'Yes/No Questions',
+              description: 'Jawapan mudah, sesuai untuk pemula',
+              examples: ['Hari ini panas ke?', 'Awak suka hujan?', 'Esok akan mendung?'],
+              icon: '✅',
+              color: 'bg-green-100 border-green-300'
+            },
+            {
+              name: 'Soalan Pilihan',
+              english: 'Choice Questions',
+              description: 'Beri pilihan untuk dijawab',
+              examples: ['Awak suka cuaca panas atau sejuk?', 'Lebih baik hujan atau panas?'],
+              icon: '🤔',
+              color: 'bg-blue-100 border-blue-300'
+            },
+            {
+              name: 'Soalan Maklumat',
+              english: 'Information Questions',
+              description: 'Guna kata tanya: apa, bila, di mana',
+              examples: ['Apa cuaca kegemaran awak?', 'Bila musim hujan di Malaysia?'],
+              icon: '❓',
+              color: 'bg-purple-100 border-purple-300'
+            },
+            {
+              name: 'Soalan Pendapat',
+              english: 'Opinion Questions',
+              description: 'Minta pendapat dan perasaan',
+              examples: ['Macam mana perasaan awak bila hujan?', 'Apa pendapat awak tentang cuaca hari ini?'],
+              icon: '💭',
+              color: 'bg-orange-100 border-orange-300'
+            },
+            {
+              name: 'Soalan Pengalaman',
+              english: 'Experience Questions',
+              description: 'Tanya tentang pengalaman lepas',
+              examples: ['Pernah tak awak kena hujan lebat?', 'Cuaca paling teruk yang awak pernah alami?'],
+              icon: '📖',
+              color: 'bg-pink-100 border-pink-300'
+            }
+          ]
+        }
+      },
+      {
+        type: 'question-words',
+        content: {
+          title: 'Kata Tanya Penting / Important Question Words',
+          description: 'Kata-kata ini membantu kita membuat soalan yang baik',
+          translation: 'These words help us create good questions',
+          words: [
+            { malay: 'Apa', english: 'What', usage: 'Tanya benda/perkara', example: 'Apa cuaca hari ini?' },
+            { malay: 'Bila/Kapan', english: 'When', usage: 'Tanya masa', example: 'Bila musim hujan bermula?' },
+            { malay: 'Di mana', english: 'Where', usage: 'Tanya tempat', example: 'Di mana tempat paling sejuk?' },
+            { malay: 'Mengapa/Kenapa', english: 'Why', usage: 'Tanya sebab', example: 'Kenapa awak suka cuaca sejuk?' },
+            { malay: 'Macam mana', english: 'How', usage: 'Tanya cara/keadaan', example: 'Macam mana cuaca esok?' },
+            { malay: 'Siapa', english: 'Who', usage: 'Tanya orang', example: 'Siapa yang suka cuaca panas?' }
+          ]
+        }
+      },
+      {
+        type: 'interactive',
+        content: {
+          title: 'Latihan 1: Kenalpasti Jenis Soalan / Exercise 1: Identify Question Types',
+          question: '"Awak suka cuaca panas atau sejuk?" - Ini jenis soalan apa?',
+          translation: '"Do you like hot or cold weather?" - What type of question is this?',
+          options: ['Soalan Ya/Tidak', 'Soalan Pilihan', 'Soalan Maklumat', 'Soalan Pendapat'],
+          correct: 1,
+          explanation: 'Ini soalan pilihan kerana memberi dua pilihan untuk dipilih'
+        }
+      },
+      {
+        type: 'interactive',
+        content: {
+          title: 'Latihan 2: Pilih Kata Tanya / Exercise 2: Choose Question Word',
+          question: '"___ cuaca kegemaran awak?" - Kata tanya yang sesuai?',
+          translation: '"___ is your favorite weather?" - Which question word fits?',
+          options: ['Apa', 'Bila', 'Di mana', 'Siapa'],
+          correct: 0,
+          explanation: '"Apa" digunakan untuk bertanya tentang benda atau perkara'
+        }
+      },
+      {
+        type: 'question-builder',
+        content: {
+          title: 'Aktiviti Membina Soalan / Question Building Activity',
+          instruction: 'Drag perkataan untuk membina soalan yang betul / Drag words to build correct questions',
+          scenarios: [
+            {
+              topic: 'Cuaca Hari Ini',
+              wordBank: ['Macam mana', 'cuaca', 'hari ini', '?', 'awak', 'rasa'],
+              correctOrder: ['Macam mana', 'cuaca', 'hari ini', '?'],
+              alternative: ['Macam mana', 'awak', 'rasa', 'cuaca', 'hari ini', '?']
+            },
+            {
+              topic: 'Cuaca Kegemaran',
+              wordBank: ['Apa', 'cuaca', 'kegemaran', 'awak', '?', 'jenis'],
+              correctOrder: ['Apa', 'cuaca', 'kegemaran', 'awak', '?'],
+              alternative: ['Apa', 'jenis', 'cuaca', 'kegemaran', 'awak', '?']
+            },
+            {
+              topic: 'Pengalaman Cuaca',
+              wordBank: ['Pernah', 'tak', 'awak', 'kena', 'hujan', 'lebat', '?'],
+              correctOrder: ['Pernah', 'tak', 'awak', 'kena', 'hujan', 'lebat', '?']
+            }
+          ]
+        }
+      },
+      {
+        type: 'difficulty-levels',
+        content: {
+          title: 'Tahap Kesukaran Soalan / Question Difficulty Levels',
+          description: 'Susun soalan dari mudah ke susah untuk pembelajaran yang berkesan',
+          translation: 'Arrange questions from easy to difficult for effective learning',
+          levels: [
+            {
+              level: 'Tahap 1: Mudah',
+              description: 'Soalan Ya/Tidak dan pilihan mudah',
+              examples: [
+                'Hari ini panas ke?',
+                'Awak suka hujan?',
+                'Cuaca cerah atau mendung?'
+              ],
+              color: 'bg-green-50 border-green-200'
+            },
+            {
+              level: 'Tahap 2: Sederhana',
+              description: 'Soalan maklumat ringkas',
+              examples: [
+                'Apa cuaca kegemaran awak?',
+                'Bila awak suka keluar rumah?',
+                'Di mana tempat paling sejuk?'
+              ],
+              color: 'bg-yellow-50 border-yellow-200'
+            },
+            {
+              level: 'Tahap 3: Susah',
+              description: 'Soalan pendapat dan pengalaman',
+              examples: [
+                'Kenapa awak suka cuaca sejuk?',
+                'Macam mana perasaan awak bila hujan?',
+                'Ceritakan pengalaman awak dengan cuaca buruk'
+              ],
+              color: 'bg-red-50 border-red-200'
+            }
+          ]
+        }
+      },
+      {
+        type: 'video-speaking',
+        content: {
+          title: 'Tugasan Video Bertutur / Speaking Video Assignment',
+          instruction: 'Rakam video bertutur 3 minit menggunakan dialog contoh ini',
+          translation: 'Record a 3-minute speaking video using this sample dialogue',
+          dialogues: [
+            {
+              title: 'Dialog 1: Perbualan Pagi / Morning Conversation',
+              participants: ['Ahmad', 'Siti'],
+              script: [
+                { speaker: 'Ahmad', text: 'Selamat pagi, Siti! Cuaca pagi ni macam mana?' },
+                { speaker: 'Siti', text: 'Selamat pagi, Ahmad! Pagi ni sejuk sikit. Ahmad rasa macam mana?' },
+                { speaker: 'Ahmad', text: 'Ya, betul. Saya suka cuaca sejuk macam ni. Kenapa Siti suka cuaca sejuk?' },
+                { speaker: 'Siti', text: 'Sebab bila cuaca sejuk, saya boleh pakai sweater cantik. Ahmad pulak kenapa?' },
+                { speaker: 'Ahmad', text: 'Saya suka sebab boleh main bola tanpa terlalu panas. Siti rasa esok cuaca macam mana?' },
+                { speaker: 'Siti', text: 'Saya tengok ramalan cuaca, esok mungkin hujan. Ahmad suka hujan ke?' },
+                { speaker: 'Ahmad', text: 'Suka jugak, tapi tak suka kalau hujan lebat sangat. Pernah tak Siti kena hujan lebat?' },
+                { speaker: 'Siti', text: 'Pernah! Minggu lepas saya kena hujan masa balik sekolah. Basah kuyup!' },
+                { speaker: 'Ahmad', text: 'Alamak! Macam mana Siti balik rumah?' },
+                { speaker: 'Siti', text: 'Saya tunggu hujan reda dulu, lepas tu baru balik. Ahmad ada payung tak hari ni?' },
+                { speaker: 'Ahmad', text: 'Ada, saya selalu bawa payung. Siti patut bawa jugak.' },
+                { speaker: 'Siti', text: 'Betul tu. Terima kasih nasihat Ahmad!' }
+              ]
+            },
+            {
+              title: 'Dialog 2: Merancang Aktiviti / Planning Activities',
+              participants: ['Farid', 'Aina'],
+              script: [
+                { speaker: 'Farid', text: 'Aina, jom kita pergi pantai hujung minggu ni!' },
+                { speaker: 'Aina', text: 'Wah, best tu! Tapi cuaca hujung minggu ni macam mana?' },
+                { speaker: 'Farid', text: 'Saya tengok ramalan, Sabtu cerah. Ahad mungkin mendung sikit.' },
+                { speaker: 'Aina', text: 'Kalau mendung, sesuai ke kita pergi pantai?' },
+                { speaker: 'Farid', text: 'Sesuai jugak, tak panas sangat. Aina suka cuaca macam mana untuk pergi pantai?' },
+                { speaker: 'Aina', text: 'Saya suka cuaca cerah tapi tak terlalu panas. Apa kita patut bawa?' },
+                { speaker: 'Farid', text: 'Kita bawa payung untuk teduh, dan air banyak-banyak.' },
+                { speaker: 'Aina', text: 'Idea bagus! Kalau tiba-tiba hujan macam mana?' },
+                { speaker: 'Farid', text: 'Kita cari tempat berteduh dulu. Aina takut hujan ke?' },
+                { speaker: 'Aina', text: 'Tak takut, tapi tak nak basah kuyup macam minggu lepas.' },
+                { speaker: 'Farid', text: 'Haha, saya ingat lagi tu. Aina lari macam kena kejar!' },
+                { speaker: 'Aina', text: 'Eh, jangan gelak! Tapi okay lah, jom kita pergi pantai!' }
+              ]
+            }
+          ],
+          tips: [
+            'Baca dialog dengan perasaan dan intonasi yang betul',
+            'Jangan terburu-buru, bercakap dengan jelas',
+            'Gunakan bahasa badan yang sesuai',
+            'Kalau salah, jangan risau - teruskan sahaja',
+            'Pastikan video 3 minit (boleh ulang dialog atau tambah soalan sendiri)'
+          ]
+        }
+      },
+      {
+        type: 'completion',
+        content: {
+          title: 'Tahniah! / Congratulations!',
+          description: 'Awak telah berjaya belajar membuat soalan bertutur yang baik!',
+          translation: 'You have successfully learned to create good speaking questions!',
+          summary: 'Hari ini awak telah menguasai 5 jenis soalan dan 6 kata tanya penting.',
+          summaryTranslation: 'Today you mastered 5 question types and 6 important question words.',
+          achievements: [
+            '✅ Mengenal 5 jenis soalan bertutur',
+            '✅ Menguasai kata tanya penting',
+            '✅ Membina soalan dari mudah ke susah',
+            '✅ Berlatih dengan dialog bertutur',
+            '✅ Siap untuk rakam video bertutur',
+            '✅ Siap untuk bertutur dengan yakin!'
+          ],
+          nextSteps: [
+            '🎯 Guna soalan ni dalam perbualan harian',
+            '🎯 Terus berlatih dengan keluarga dan kawan',
+            '🎯 Rakam video bertutur untuk praktik',
+            '🎯 Jadi lebih yakin bertutur dalam Bahasa Melayu'
+          ]
+        }
+      }
+    ];
+
+    let currentSlide = 0;
+    let userAnswers = [];
+    let questionBuilder = {
+      currentWords: [],
+      targetScenario: 0
+    };
+
+    // Initialize the app
+    function init() {
+      renderSlide();
+      updateNavigation();
+      setupEventListeners();
+    }
+
+    // Render current slide
+    function renderSlide() {
+      const container = document.getElementById('slide-container');
+      const slide = slides[currentSlide];
+      
+      container.innerHTML = '';
+      container.className = 'w-full flex-grow flex flex-col justify-center px-6 sm:px-10 lg:px-16 py-8 animate-fade-in';
+
+      const slideDiv = document.createElement('div');
+      slideDiv.className = 'slide-content w-full';
+
+      switch(slide.type) {
+        case 'title':
+          slideDiv.innerHTML = renderTitleSlide(slide.content);
+          break;
+        case 'objectives':
+          slideDiv.innerHTML = renderObjectivesSlide(slide.content);
+          break;
+        case 'lesson':
+          slideDiv.innerHTML = renderLessonSlide(slide.content);
+          break;
+        case 'question-types':
+          slideDiv.innerHTML = renderQuestionTypesSlide(slide.content);
+          break;
+        case 'question-words':
+          slideDiv.innerHTML = renderQuestionWordsSlide(slide.content);
+          break;
+        case 'interactive':
+          slideDiv.innerHTML = renderInteractiveSlide(slide.content);
+          break;
+        case 'question-builder':
+          slideDiv.innerHTML = renderQuestionBuilderSlide(slide.content);
+          break;
+        case 'difficulty-levels':
+          slideDiv.innerHTML = renderDifficultyLevelsSlide(slide.content);
+          break;
+        case 'practice-session':
+          slideDiv.innerHTML = renderPracticeSessionSlide(slide.content);
+          break;
+        case 'question-quality':
+          slideDiv.innerHTML = renderQuestionQualitySlide(slide.content);
+          break;
+        case 'create-questions':
+          slideDiv.innerHTML = renderCreateQuestionsSlide(slide.content);
+          break;
+        case 'peer-evaluation':
+          slideDiv.innerHTML = renderPeerEvaluationSlide(slide.content);
+          break;
+        case 'speaking-tournament':
+          slideDiv.innerHTML = renderSpeakingTournamentSlide(slide.content);
+          break;
+        case 'reflection':
+          slideDiv.innerHTML = renderReflectionSlide(slide.content);
+          break;
+        case 'homework-assignment':
+          slideDiv.innerHTML = renderHomeworkAssignmentSlide(slide.content);
+          break;
+        case 'video-speaking':
+          slideDiv.innerHTML = renderVideoSpeakingSlide(slide.content);
+          break;
+        case 'completion':
+          slideDiv.innerHTML = renderCompletionSlide(slide.content);
+          break;
+      }
+
+      container.appendChild(slideDiv);
+      updateProgress();
+    }
+
+    function renderTitleSlide(content) {
+      return `
+        <div class="text-center">
+          <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-6 inline-block">
+            <p class="text-sm font-semibold text-blue-800">🎯 Objektif: Belajar membuat soalan bertutur yang berkesan</p>
+          </div>
+          <h1 class="title text-gray-800 mb-4">${content.title}</h1>
+          <h2 class="text-4xl font-bold text-gray-600 mb-8">${content.subtitle}</h2>
+          <p class="text-2xl text-gray-600 max-w-3xl mx-auto mb-4">${content.description}</p>
+          ${content.duration ? `<p class="text-xl text-blue-600 font-semibold">${content.duration}</p>` : ''}
+          <div class="mt-8">
+            <div class="w-32 h-32 mx-auto bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white text-6xl">
+              🗣️
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderObjectivesSlide(content) {
+      return `
+        <div>
+          <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-6">
+            <p class="text-sm font-semibold text-blue-800">🎯 Objektif: Memahami matlamat pembelajaran hari ini</p>
+          </div>
+          <h2 class="text-5xl font-bold text-gray-800 mb-8 text-center">${content.title}</h2>
+          <div class="space-y-6">
+            ${content.objectives.map((objective, index) => `
+              <div class="info-card flex items-center">
+                <div class="w-12 h-12 bg-blue-600 text-white rounded-full flex items-center justify-center text-2xl font-bold mr-6">
+                  ${index + 1}
+                </div>
+                <p class="text-2xl">${objective}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLessonSlide(content) {
+      return `
+        <div>
+          <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-6">
+            <p class="text-sm font-semibold text-blue-800">🎯 Objektif: Memahami kepentingan soalan bertutur yang baik</p>
+          </div>
+          <h2 class="text-5xl font-bold text-gray-800 mb-8">${content.title}</h2>
+          <div class="info-card mb-6">
+            <p class="text-2xl mb-3">${content.description}</p>
+            <p class="translation">${content.translation}</p>
+          </div>
+          <div class="grid md:grid-cols-3 gap-6">
+            ${content.examples.map(example => `
+              <div class="question-card">
+                <h3 class="text-2xl font-bold mb-4">${example.skill}</h3>
+                <p class="text-lg opacity-90">${example.example}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderQuestionTypesSlide(content) {
+      return `
+        <div>
+          <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-6">
+            <p class="text-sm font-semibold text-blue-800">🎯 Objektif: Mengenal 5 jenis soalan bertutur yang berbeza</p>
+          </div>
+          <h2 class="text-5xl font-bold text-gray-800 mb-8 text-center">${content.title}</h2>
+          <div class="space-y-6">
+            ${content.types.map((type, index) => `
+              <div class="info-card ${type.color} question-type-card">
+                <div class="flex items-start">
+                  <div class="text-4xl mr-4">${type.icon}</div>
+                  <div class="flex-1">
+                    <h3 class="text-3xl font-bold mb-2">${type.name}</h3>
+                    <p class="text-xl text-gray-600 mb-2">${type.english}</p>
+                    <p class="text-lg mb-4">${type.description}</p>
+                    <div class="space-y-2">
+                      <p class="font-semibold">Contoh:</p>
+                      ${type.examples.map(example => `
+                        <p class="text-gray-700">• "${example}"</p>
+                      `).join('')}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderQuestionWordsSlide(content) {
+      return `
+        <div>
+          <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-6">
+            <p class="text-sm font-semibold text-blue-800">🎯 Objektif: Menguasai kata tanya untuk membina soalan</p>
+          </div>
+          <h2 class="text-5xl font-bold text-gray-800 mb-8 text-center">${content.title}</h2>
+          <div class="info-card mb-6">
+            <p class="text-2xl mb-3">${content.description}</p>
+            <p class="translation">${content.translation}</p>
+          </div>
+          <div class="grid md:grid-cols-2 gap-6">
+            ${content.words.map(word => `
+              <div class="info-card">
+                <div class="flex items-center mb-4">
+                  <div class="w-16 h-16 bg-gradient-to-br from-purple-500 to-pink-500 rounded-full flex items-center justify-center text-white text-2xl font-bold mr-4">
+                    ${word.malay.charAt(0)}
+                  </div>
+                  <div>
+                    <h3 class="text-3xl font-bold text-purple-600">${word.malay}</h3>
+                    <p class="text-2xl text-gray-600">${word.english}</p>
+                  </div>
+                </div>
+                <p class="text-lg text-gray-700 mb-2">${word.usage}</p>
+                <p class="text-lg font-semibold text-blue-600">"${word.example}"</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderInteractiveSlide(content) {
+      const objectives = {
+        'Latihan 1': 'Mengenal pasti jenis soalan dengan tepat',
+        'Latihan 2': 'Memilih kata tanya yang sesuai'
+      };
+      
+      const objectiveText = objectives[content.title.split(':')[0]] || 'Menguji pemahaman tentang soalan bertutur';
+      
+      return `
+        <div>
+          <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-6">
+            <p class="text-sm font-semibold text-blue-800">🎯 Objektif: ${objectiveText}</p>
+          </div>
+          <h2 class="text-5xl font-bold text-gray-800 mb-8">${content.title}</h2>
+          <div class="info-card mb-6">
+            <p class="text-3xl mb-3">${content.question}</p>
+            <p class="translation">${content.translation}</p>
+          </div>
+          <div class="space-y-3" id="quiz-options">
+            ${content.options.map((option, index) => `
+              <div class="quiz-option" onclick="selectAnswer(${index}, ${content.correct})">
+                <span class="text-2xl font-semibold">${option}</span>
+              </div>
+            `).join('')}
+          </div>
+          <div id="feedback" class="mt-6"></div>
+        </div>
+      `;
+    }
+
+    function renderQuestionBuilderSlide(content) {
+      return `
+        <div>
+          <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-6">
+            <p class="text-sm font-semibold text-blue-800">🎯 Objektif: Berlatih menyusun soalan dengan susunan yang betul</p>
+          </div>
+          <h2 class="text-5xl font-bold text-gray-800 mb-8 text-center">${content.title}</h2>
+          <div class="info-card mb-8">
+            <p class="text-2xl text-center">${content.instruction}</p>
+          </div>
+          
+          <div id="question-scenarios">
+            ${content.scenarios.map((scenario, index) => `
+              <div class="info-card mb-8" id="scenario-${index}">
+                <h3 class="text-3xl font-bold text-blue-600 mb-4">${scenario.topic}</h3>
+                
+                <div class="word-bank mb-6">
+                  <p class="text-xl font-semibold mb-3">Bank Perkataan:</p>
+                  ${scenario.wordBank.map(word => `
+                    <span class="word-chip" onclick="addWordToBuilder('${word}', ${index})">${word}</span>
+                  `).join('')}
+                </div>
+                
+                <div class="question-builder" id="builder-${index}">
+                  <p class="text-gray-500">Klik perkataan di atas untuk membina soalan...</p>
+                </div>
+                
+                <div class="mt-4 flex gap-4">
+                  <button class="btn btn-secondary" onclick="clearBuilder(${index})">Padam / Clear</button>
+                  <button class="btn btn-primary" onclick="checkBuiltQuestion(${index})">Semak / Check</button>
+                </div>
+                
+                <div id="builder-feedback-${index}" class="mt-4"></div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDifficultyLevelsSlide(content) {
+      return `
+        <div>
+          <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-6">
+            <p class="text-sm font-semibold text-blue-800">🎯 Objektif: Memahami cara menyusun soalan mengikut tahap kesukaran</p>
+          </div>
+          <h2 class="text-5xl font-bold text-gray-800 mb-8 text-center">${content.title}</h2>
+          <div class="info-card mb-8">
+            <p class="text-2xl mb-3">${content.description}</p>
+            <p class="translation">${content.translation}</p>
+          </div>
+          
+          <div class="space-y-6">
+            ${content.levels.map((level, index) => `
+              <div class="info-card ${level.color}">
+                <h3 class="text-3xl font-bold mb-4">${level.level}</h3>
+                <p class="text-xl mb-4">${level.description}</p>
+                <div class="space-y-2">
+                  <p class="font-semibold text-lg">Contoh Soalan:</p>
+                  ${level.examples.map(example => `
+                    <p class="text-gray-700 text-lg">• "${example}"</p>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPracticeSessionSlide(content) {
+      return `
+        <div>
+          <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-6">
+            <p class="text-sm font-semibold text-blue-800">🎯 Objektif: Berlatih bertutur dalam situasi sebenar</p>
+          </div>
+          <h2 class="text-5xl font-bold text-gray-800 mb-8 text-center">${content.title}</h2>
+          <div class="info-card mb-8">
+            <p class="text-2xl mb-3">${content.instruction}</p>
+            <p class="translation">${content.translation}</p>
+          </div>
+          
+          <div class="grid md:grid-cols-2 gap-8">
+            ${content.scenarios.map((scenario, index) => `
+              <div class="speaking-practice">
+                <h3 class="text-3xl font-bold mb-4">${scenario.situation}</h3>
+                <div class="mb-4">
+                  <p class="text-lg"><strong>Peranan A:</strong> ${scenario.roleA}</p>
+                  <p class="text-lg"><strong>Peranan B:</strong> ${scenario.roleB}</p>
+                </div>
+                <div class="mb-4">
+                  <p class="font-semibold text-lg mb-2">Contoh Soalan:</p>
+                  ${scenario.sampleQuestions.map(question => `
+                    <p class="text-gray-700">• "${question}"</p>
+                  `).join('')}
+                </div>
+                <button class="btn btn-primary w-full" onclick="startRolePlay(${index})">
+                  Mula Berlakon / Start Role Play
+                </button>
+              </div>
+            `).join('')}
+          </div>
+          
+          <div id="roleplay-area" class="mt-8"></div>
+        </div>
+      `;
+    }
+
+    function renderQuestionQualitySlide(content) {
+      return `
+        <div>
+          <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-6">
+            <p class="text-sm font-semibold text-blue-800">🎯 Objektif: Belajar menilai dan memperbaiki kualiti soalan</p>
+          </div>
+          <h2 class="text-5xl font-bold text-gray-800 mb-8 text-center">${content.title}</h2>
+          <div class="info-card mb-8">
+            <p class="text-2xl mb-3">${content.description}</p>
+            <p class="translation">${content.translation}</p>
+          </div>
+          
+          <div class="space-y-6">
+            ${content.criteria.map((criterion, index) => `
+              <div class="info-card">
+                <h3 class="text-3xl font-bold text-blue-600 mb-4">${criterion.criterion}</h3>
+                <div class="grid md:grid-cols-2 gap-6">
+                  <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                    <p class="font-semibold text-green-800 mb-2">✅ Contoh Baik:</p>
+                    <p class="text-lg">"${criterion.good}"</p>
+                  </div>
+                  <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+                    <p class="font-semibold text-red-800 mb-2">❌ Contoh Kurang Baik:</p>
+                    <p class="text-lg">"${criterion.bad}"</p>
+                  </div>
+                </div>
+                <p class="text-gray-600 mt-4"><strong>Sebab:</strong> ${criterion.reason}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCreateQuestionsSlide(content) {
+      return `
+        <div>
+          <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-6">
+            <p class="text-sm font-semibold text-blue-800">🎯 Objektif: Mencipta soalan bertutur sendiri dengan kreativiti</p>
+          </div>
+          <h2 class="text-5xl font-bold text-gray-800 mb-8 text-center">${content.title}</h2>
+          <div class="info-card mb-8">
+            <p class="text-2xl mb-3">${content.instruction}</p>
+            <p class="translation">${content.translation}</p>
+          </div>
+          
+          <div class="space-y-8">
+            ${content.prompts.map((prompt, index) => `
+              <div class="info-card">
+                <h3 class="text-3xl font-bold text-purple-600 mb-4">${prompt.topic}</h3>
+                <p class="text-lg text-gray-600 mb-4">${prompt.hint}</p>
+                <p class="text-lg text-blue-600 mb-4">${prompt.example}</p>
+                <textarea 
+                  id="question-${index}" 
+                  class="w-full p-4 border-2 border-gray-300 rounded-lg text-xl resize-none" 
+                  rows="3" 
+                  placeholder="Tulis soalan awak di sini / Write your question here..."
+                ></textarea>
+              </div>
+            `).join('')}
+          </div>
+          
+          <div class="text-center mt-8">
+            <button class="btn btn-primary" onclick="reviewCreatedQuestions()">
+              Semak Soalan Saya / Review My Questions
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPeerEvaluationSlide(content) {
+      return `
+        <div>
+          <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-6">
+            <p class="text-sm font-semibold text-blue-800">🎯 Objektif: Belajar menilai soalan rakan dengan objektif</p>
+          </div>
+          <h2 class="text-5xl font-bold text-gray-800 mb-8 text-center">${content.title}</h2>
+          <div class="info-card mb-8">
+            <p class="text-2xl mb-3">${content.instruction}</p>
+            <p class="translation">${content.translation}</p>
+          </div>
+          
+          <div class="info-card">
+            <h3 class="text-3xl font-bold text-blue-600 mb-6">Rubrik Penilaian / Evaluation Rubric</h3>
+            <div class="space-y-6">
+              ${content.rubric.map((aspect, index) => `
+                <div class="border border-gray-200 rounded-lg p-4">
+                  <h4 class="text-2xl font-bold mb-4">${aspect.aspect}</h4>
+                  <div class="grid md:grid-cols-3 gap-4">
+                    <div class="bg-green-50 border border-green-200 rounded p-3">
+                      <p class="font-semibold text-green-800 mb-2">Cemerlang (3 mata)</p>
+                      <p class="text-sm">${aspect.excellent}</p>
+                    </div>
+                    <div class="bg-yellow-50 border border-yellow-200 rounded p-3">
+                      <p class="font-semibold text-yellow-800 mb-2">Baik (2 mata)</p>
+                      <p class="text-sm">${aspect.good}</p>
+                    </div>
+                    <div class="bg-red-50 border border-red-200 rounded p-3">
+                      <p class="font-semibold text-red-800 mb-2">Perlu Diperbaiki (1 mata)</p>
+                      <p class="text-sm">${aspect.needsWork}</p>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          
+          <div class="info-card mt-8">
+            <h3 class="text-2xl font-bold mb-4">Borang Penilaian / Evaluation Form</h3>
+            <div class="space-y-4">
+              <div>
+                <label class="text-lg font-semibold">Soalan yang dinilai:</label>
+                <input type="text" class="w-full p-3 border border-gray-300 rounded-lg mt-2" placeholder="Tulis soalan rakan di sini...">
+              </div>
+              <div class="grid md:grid-cols-3 gap-4">
+                <div>
+                  <label class="text-lg font-semibold">Kejelasan:</label>
+                  <select class="w-full p-2 border border-gray-300 rounded mt-2">
+                    <option value="3">Cemerlang (3)</option>
+                    <option value="2">Baik (2)</option>
+                    <option value="1">Perlu Diperbaiki (1)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-lg font-semibold">Tahap Kesukaran:</label>
+                  <select class="w-full p-2 border border-gray-300 rounded mt-2">
+                    <option value="3">Cemerlang (3)</option>
+                    <option value="2">Baik (2)</option>
+                    <option value="1">Perlu Diperbaiki (1)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="text-lg font-semibold">Menarik:</label>
+                  <select class="w-full p-2 border border-gray-300 rounded mt-2">
+                    <option value="3">Cemerlang (3)</option>
+                    <option value="2">Baik (2)</option>
+                    <option value="1">Perlu Diperbaiki (1)</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="text-lg font-semibold">Komen dan cadangan:</label>
+                <textarea class="w-full p-3 border border-gray-300 rounded-lg mt-2" rows="3" placeholder="Berikan komen yang membina..."></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSpeakingTournamentSlide(content) {
+      return `
+        <div>
+          <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-6">
+            <p class="text-sm font-semibold text-blue-800">🎯 Objektif: Mengaplikasikan kemahiran dalam suasana yang menyeronokkan</p>
+          </div>
+          <h2 class="text-5xl font-bold text-gray-800 mb-8 text-center">${content.title}</h2>
+          <div class="info-card mb-8">
+            <p class="text-2xl mb-3">${content.instruction}</p>
+            <p class="translation">${content.translation}</p>
+          </div>
+          
+          <div class="grid md:grid-cols-2 gap-8">
+            <div class="info-card bg-blue-50 border-blue-200">
+              <h3 class="text-3xl font-bold text-blue-600 mb-4">Peraturan Permainan / Game Rules</h3>
+              <ol class="space-y-3">
+                ${content.rules.map(rule => `
+                  <li class="text-lg">${rule}</li>
+                `).join('')}
+              </ol>
+            </div>
+            
+            <div class="info-card bg-green-50 border-green-200">
+              <h3 class="text-3xl font-bold text-green-600 mb-4">Kriteria Markah / Scoring Criteria</h3>
+              <ul class="space-y-3">
+                ${content.scoringCriteria.map(criteria => `
+                  <li class="text-lg">• ${criteria}</li>
+                `).join('')}
+              </ul>
+            </div>
+          </div>
+          
+          <div class="info-card mt-8">
+            <h3 class="text-3xl font-bold text-purple-600 mb-6 text-center">Kad Markah / Score Card</h3>
+            <div class="grid md:grid-cols-4 gap-4">
+              <div class="text-center">
+                <h4 class="text-xl font-bold mb-2">Kumpulan A</h4>
+                <div class="text-4xl font-bold text-blue-600" id="score-a">0</div>
+              </div>
+              <div class="text-center">
+                <h4 class="text-xl font-bold mb-2">Kumpulan B</h4>
+                <div class="text-4xl font-bold text-green-600" id="score-b">0</div>
+              </div>
+              <div class="text-center">
+                <h4 class="text-xl font-bold mb-2">Kumpulan C</h4>
+                <div class="text-4xl font-bold text-purple-600" id="score-c">0</div>
+              </div>
+              <div class="text-center">
+                <h4 class="text-xl font-bold mb-2">Kumpulan D</h4>
+                <div class="text-4xl font-bold text-orange-600" id="score-d">0</div>
+              </div>
+            </div>
+            <div class="text-center mt-6">
+              <button class="btn btn-primary" onclick="startTournament()">
+                Mula Pertandingan / Start Tournament
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderReflectionSlide(content) {
+      return `
+        <div>
+          <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-6">
+            <p class="text-sm font-semibold text-blue-800">🎯 Objektif: Merefleksi pembelajaran dan merancang penggunaan masa depan</p>
+          </div>
+          <h2 class="text-5xl font-bold text-gray-800 mb-8 text-center">${content.title}</h2>
+          <div class="space-y-6">
+            ${content.questions.map((question, index) => `
+              <div class="info-card">
+                <p class="text-2xl mb-4">${question}</p>
+                <textarea 
+                  class="w-full p-4 border-2 border-gray-300 rounded-lg text-xl resize-none" 
+                  rows="3" 
+                  placeholder="Tulis refleksi anda / Write your reflection..."
+                ></textarea>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHomeworkAssignmentSlide(content) {
+      return `
+        <div>
+          <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-6">
+            <p class="text-sm font-semibold text-blue-800">🎯 Objektif: Meneruskan pembelajaran di luar kelas</p>
+          </div>
+          <h2 class="text-5xl font-bold text-gray-800 mb-8 text-center">${content.title}</h2>
+          <div class="info-card mb-8">
+            <p class="text-2xl mb-3">${content.instruction}</p>
+            <p class="translation">${content.translation}</p>
+          </div>
+          
+          <div class="space-y-6">
+            ${content.tasks.map((task, index) => `
+              <div class="info-card bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200">
+                <div class="flex items-start">
+                  <div class="w-12 h-12 bg-blue-600 text-white rounded-full flex items-center justify-center text-2xl font-bold mr-6">
+                    ${index + 1}
+                  </div>
+                  <div class="flex-1">
+                    <h3 class="text-3xl font-bold text-blue-600 mb-2">${task.task}</h3>
+                    <p class="text-lg mb-3">${task.description}</p>
+                    <div class="flex items-center gap-6">
+                      <p class="text-sm bg-yellow-100 px-3 py-1 rounded-full">
+                        <strong>Masa:</strong> ${task.timeframe}
+                      </p>
+                      <p class="text-sm bg-green-100 px-3 py-1 rounded-full">
+                        <strong>Hantar:</strong> ${task.deliverable}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          
+          <div class="info-card mt-8 bg-yellow-50 border-yellow-200">
+            <h3 class="text-2xl font-bold text-yellow-800 mb-4">💡 Tips Kejayaan / Success Tips</h3>
+            <ul class="space-y-2 text-lg">
+              <li>• Berlatih sedikit setiap hari lebih baik daripada banyak sekali gus</li>
+              <li>• Gunakan soalan dalam perbualan sebenar dengan keluarga</li>
+              <li>• Jangan takut membuat kesilapan - itu cara kita belajar!</li>
+              <li>• Rekod diri bertutur untuk dengar kemajuan</li>
+            </ul>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderVideoSpeakingSlide(content) {
+      return `
+        <div>
+          <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-6">
+            <p class="text-sm font-semibold text-blue-800">🎯 Objektif: Berlatih bertutur dengan dialog dan rakam video</p>
+          </div>
+          <h2 class="text-5xl font-bold text-gray-800 mb-8 text-center">${content.title}</h2>
+          <div class="info-card mb-8">
+            <p class="text-2xl mb-3">${content.instruction}</p>
+            <p class="translation">${content.translation}</p>
+          </div>
+          
+          <div class="space-y-8">
+            ${content.dialogues.map((dialogue, index) => `
+              <div class="info-card bg-gradient-to-r from-purple-50 to-pink-50 border-purple-200">
+                <h3 class="text-3xl font-bold text-purple-600 mb-6">${dialogue.title}</h3>
+                <div class="bg-white rounded-lg p-6 mb-6">
+                  <p class="text-lg font-semibold mb-4">Watak: ${dialogue.participants.join(' & ')}</p>
+                  <div class="space-y-4">
+                    ${dialogue.script.map(line => `
+                      <div class="flex items-start">
+                        <div class="w-20 text-right pr-4">
+                          <span class="font-bold text-blue-600">${line.speaker}:</span>
+                        </div>
+                        <div class="flex-1">
+                          <p class="text-lg">${line.text}</p>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+                <button class="btn btn-primary w-full" onclick="practiceDialogue(${index})">
+                  Berlatih Dialog Ini / Practice This Dialogue
+                </button>
+              </div>
+            `).join('')}
+          </div>
+          
+          <div class="info-card mt-8 bg-yellow-50 border-yellow-200">
+            <h3 class="text-2xl font-bold text-yellow-800 mb-4">💡 Tips Video Bertutur / Speaking Video Tips</h3>
+            <ul class="space-y-2 text-lg">
+              ${content.tips.map(tip => `
+                <li>• ${tip}</li>
+              `).join('')}
+            </ul>
+          </div>
+          
+          <div class="text-center mt-8">
+            <div class="info-card bg-green-50 border-green-200">
+              <h3 class="text-2xl font-bold text-green-800 mb-4">📹 Arahan Rakaman Video</h3>
+              <p class="text-lg mb-4">Pilih satu dialog dan rakam video 3 minit:</p>
+              <div class="grid md:grid-cols-2 gap-4">
+                <div class="bg-white p-4 rounded-lg">
+                  <p class="font-semibold text-blue-600">Pilihan 1: Berlakon Berdua</p>
+                  <p class="text-sm">Ajak kawan berlakon dialog bersama</p>
+                </div>
+                <div class="bg-white p-4 rounded-lg">
+                  <p class="font-semibold text-purple-600">Pilihan 2: Berlakon Sendiri</p>
+                  <p class="text-sm">Lakonkan kedua-dua watak secara bergilir</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCompletionSlide(content) {
+      return `
+        <div class="text-center">
+          <div class="bg-green-50 border border-green-200 rounded-lg p-3 mb-6 inline-block">
+            <p class="text-sm font-semibold text-green-800">🎯 Objektif: Meraikan kejayaan dan merancang langkah seterusnya</p>
+          </div>
+          <div class="text-8xl mb-8">🎉</div>
+          <h2 class="text-5xl font-bold text-gray-800 mb-6">${content.title}</h2>
+          <div class="info-card mb-8">
+            <p class="text-3xl mb-4">${content.description}</p>
+            <p class="translation mb-6">${content.translation}</p>
+            <p class="text-2xl mb-3">${content.summary}</p>
+            <p class="translation mb-6">${content.summaryTranslation}</p>
+            
+            <div class="grid md:grid-cols-2 gap-8 mt-8">
+              <div>
+                <h3 class="text-2xl font-bold mb-4 text-green-600">Pencapaian Hari Ini / Today's Achievements:</h3>
+                <div class="space-y-2 text-left">
+                  ${content.achievements.map(achievement => `
+                    <p class="text-xl">${achievement}</p>
+                  `).join('')}
+                </div>
+              </div>
+              
+              <div>
+                <h3 class="text-2xl font-bold mb-4 text-blue-600">Langkah Seterusnya / Next Steps:</h3>
+                <div class="space-y-2 text-left">
+                  ${content.nextSteps.map(step => `
+                    <p class="text-xl">${step}</p>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="mt-8">
+            <button class="btn btn-primary" onclick="restartLesson()">
+              Ulang Semula / Restart
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // Interactive functions
+    function selectAnswer(selected, correct) {
+      const options = document.querySelectorAll('.quiz-option');
+      const feedback = document.getElementById('feedback');
+      
+      options.forEach((option, index) => {
+        option.style.pointerEvents = 'none';
+        if (index === correct) {
+          option.classList.add('correct');
+        } else if (index === selected && index !== correct) {
+          option.classList.add('incorrect');
+        }
+      });
+
+      if (selected === correct) {
+        feedback.innerHTML = `
+          <div class="info-card bg-green-50 border-green-200">
+            <div class="flex items-center">
+              <span class="text-2xl">✅</span>
+              <div class="ml-3">
+                <p class="font-bold text-green-800">Betul! / Correct!</p>
+                <p class="text-green-600">${slides[currentSlide].content.explanation}</p>
+              </div>
+            </div>
+          </div>
+        `;
+        showToast('Betul! / Correct!', 'success');
+      } else {
+        feedback.innerHTML = `
+          <div class="info-card bg-red-50 border-red-200">
+            <div class="flex items-center">
+              <span class="text-2xl">❌</span>
+              <div class="ml-3">
+                <p class="font-bold text-red-800">Tidak betul / Incorrect</p>
+                <p class="text-red-600">${slides[currentSlide].content.explanation}</p>
+              </div>
+            </div>
+          </div>
+        `;
+        showToast('Tidak betul / Incorrect', 'error');
+      }
+
+      userAnswers[currentSlide] = selected === correct;
+    }
+
+    // Question builder functions
+    let builders = {};
+
+    function addWordToBuilder(word, scenarioIndex) {
+      if (!builders[scenarioIndex]) {
+        builders[scenarioIndex] = [];
+      }
+      
+      builders[scenarioIndex].push(word);
+      updateBuilderDisplay(scenarioIndex);
+      
+      // Mark word as used
+      const wordChips = document.querySelectorAll(`#scenario-${scenarioIndex} .word-chip`);
+      wordChips.forEach(chip => {
+        if (chip.textContent === word) {
+          chip.classList.add('used');
+        }
+      });
+    }
+
+    function updateBuilderDisplay(scenarioIndex) {
+      const builder = document.getElementById(`builder-${scenarioIndex}`);
+      if (builders[scenarioIndex] && builders[scenarioIndex].length > 0) {
+        builder.innerHTML = builders[scenarioIndex].join(' ');
+        builder.classList.add('active');
+      } else {
+        builder.innerHTML = '<p class="text-gray-500">Klik perkataan di atas untuk membina soalan...</p>';
+        builder.classList.remove('active');
+      }
+    }
+
+    function clearBuilder(scenarioIndex) {
+      builders[scenarioIndex] = [];
+      updateBuilderDisplay(scenarioIndex);
+      
+      // Reset word chips
+      const wordChips = document.querySelectorAll(`#scenario-${scenarioIndex} .word-chip`);
+      wordChips.forEach(chip => {
+        chip.classList.remove('used');
+      });
+      
+      showToast('Soalan dipadamkan / Question cleared', 'info');
+    }
+
+    function checkBuiltQuestion(scenarioIndex) {
+      if (!builders[scenarioIndex] || builders[scenarioIndex].length === 0) {
+        showToast('Sila bina soalan terlebih dahulu / Please build a question first', 'error');
+        return;
+      }
+      
+      const builtQuestion = builders[scenarioIndex].join(' ');
+      const scenario = slides[currentSlide].content.scenarios[scenarioIndex];
+      const correctQuestion = scenario.correctOrder.join(' ');
+      const alternativeQuestion = scenario.alternative ? scenario.alternative.join(' ') : null;
+      
+      const feedback = document.getElementById(`builder-feedback-${scenarioIndex}`);
+      
+      if (builtQuestion === correctQuestion || (alternativeQuestion && builtQuestion === alternativeQuestion)) {
+        feedback.innerHTML = `
+          <div class="info-card bg-green-50 border-green-200">
+            <p class="font-bold text-green-800">✅ Betul! Soalan yang baik!</p>
+            <p class="text-green-600">"${builtQuestion}"</p>
+          </div>
+        `;
+        showToast('Soalan yang betul! / Correct question!', 'success');
+      } else {
+        feedback.innerHTML = `
+          <div class="info-card bg-yellow-50 border-yellow-200">
+            <p class="font-bold text-yellow-800">💡 Cuba susun semula</p>
+            <p class="text-yellow-600">Soalan awak: "${builtQuestion}"</p>
+            <p class="text-yellow-600">Contoh betul: "${correctQuestion}"</p>
+          </div>
+        `;
+        showToast('Cuba susun semula / Try rearranging', 'error');
+      }
+    }
+
+    // Other interactive functions
+    function startRolePlay(scenarioIndex) {
+      const roleplayArea = document.getElementById('roleplay-area');
+      const scenario = slides[currentSlide].content.scenarios[scenarioIndex];
+      
+      roleplayArea.innerHTML = `
+        <div class="info-card bg-yellow-50 border-yellow-200">
+          <h3 class="text-2xl font-bold text-yellow-800 mb-4">🎭 Sesi Berlakon Bermula!</h3>
+          <p class="text-lg mb-2"><strong>Situasi:</strong> ${scenario.situation}</p>
+          <p class="text-lg mb-2"><strong>Peranan A:</strong> ${scenario.roleA}</p>
+          <p class="text-lg mb-4"><strong>Peranan B:</strong> ${scenario.roleB}</p>
+          <div class="bg-white p-4 rounded-lg">
+            <p class="font-semibold mb-2">Panduan:</p>
+            <ul class="text-sm space-y-1">
+              <li>• Mula dengan salam dan tanya khabar</li>
+              <li>• Gunakan soalan contoh atau cipta soalan sendiri</li>
+              <li>• Bertukar peranan selepas 3 minit</li>
+              <li>• Fokus pada kelancaran, bukan kesempurnaan</li>
+            </ul>
+          </div>
+        </div>
+      `;
+      
+      showToast('Mula berlakon! / Start role playing!', 'success');
+    }
+
+    function reviewCreatedQuestions() {
+      const questions = [];
+      for (let i = 0; i < 4; i++) {
+        const textarea = document.getElementById(`question-${i}`);
+        if (textarea && textarea.value.trim()) {
+          questions.push({
+            topic: slides[currentSlide].content.prompts[i].topic,
+            question: textarea.value.trim()
+          });
+        }
+      }
+      
+      if (questions.length === 0) {
+        showToast('Sila tulis sekurang-kurangnya satu soalan / Please write at least one question', 'error');
+        return;
+      }
+      
+      let reviewHTML = `
+        <div class="info-card bg-blue-50 border-blue-200 mt-8">
+          <h3 class="text-2xl font-bold text-blue-800 mb-4">📝 Ulasan Soalan Awak / Your Questions Review</h3>
+      `;
+      
+      questions.forEach((q, index) => {
+        reviewHTML += `
+          <div class="bg-white p-4 rounded-lg mb-4">
+            <p class="font-semibold text-purple-600">${q.topic}</p>
+            <p class="text-lg">"${q.question}"</p>
+            <p class="text-green-600 text-sm mt-2">✅ Soalan yang menarik dan sesuai!</p>
+          </div>
+        `;
+      });
+      
+      reviewHTML += `
+        <p class="text-blue-600 font-semibold">Jumlah soalan dicipta: ${questions.length}/4</p>
+        <p class="text-sm mt-2">Bagus! Teruskan berlatih mencipta soalan yang lebih kreatif.</p>
+      </div>`;
+      
+      const container = document.querySelector('[onclick="reviewCreatedQuestions()"]').parentNode;
+      const existingReview = container.querySelector('.bg-blue-50');
+      if (existingReview) {
+        existingReview.remove();
+      }
+      container.insertAdjacentHTML('afterend', reviewHTML);
+      
+      showToast(`${questions.length} soalan dicipta! / ${questions.length} questions created!`, 'success');
+    }
+
+    function practiceDialogue(dialogueIndex) {
+      const dialogue = slides[currentSlide].content.dialogues[dialogueIndex];
+      showToast(`Berlatih ${dialogue.title}! / Practicing ${dialogue.title}!`, 'success');
+      
+      // Create practice area
+      const practiceArea = document.createElement('div');
+      practiceArea.className = 'info-card bg-blue-50 border-blue-200 mt-6';
+      practiceArea.innerHTML = `
+        <h4 class="text-2xl font-bold text-blue-800 mb-4">🎭 Sesi Latihan Bermula!</h4>
+        <p class="text-lg mb-4">Ikut dialog di atas dan berlatih dengan kawan atau sendiri.</p>
+        <div class="bg-white p-4 rounded-lg">
+          <p class="font-semibold mb-2">Panduan Latihan:</p>
+          <ul class="text-sm space-y-1">
+            <li>• Baca setiap baris dengan jelas dan perlahan</li>
+            <li>• Gunakan intonasi yang sesuai dengan situasi</li>
+            <li>• Jangan takut membuat kesilapan</li>
+            <li>• Ulang beberapa kali untuk kelancaran</li>
+            <li>• Siap untuk rakam video selepas berlatih!</li>
+          </ul>
+        </div>
+      `;
+      
+      // Find the button that was clicked and add practice area after its parent
+      const button = event.target;
+      const dialogueCard = button.closest('.info-card');
+      
+      // Remove existing practice area if any
+      const existingPractice = dialogueCard.querySelector('.bg-blue-50');
+      if (existingPractice && existingPractice !== practiceArea) {
+        existingPractice.remove();
+      }
+      
+      dialogueCard.appendChild(practiceArea);
+    }
+
+    function startTournament() {
+      showToast('Pertandingan bermula! / Tournament starts!', 'success');
+      
+      const button = document.querySelector('[onclick="startTournament()"]');
+      button.innerHTML = 'Pertandingan Sedang Berlangsung... / Tournament in Progress...';
+      button.disabled = true;
+      
+      // Simulate scoring
+      setTimeout(() => {
+        document.getElementById('score-a').textContent = Math.floor(Math.random() * 10) + 5;
+        document.getElementById('score-b').textContent = Math.floor(Math.random() * 10) + 5;
+        document.getElementById('score-c').textContent = Math.floor(Math.random() * 10) + 5;
+        document.getElementById('score-d').textContent = Math.floor(Math.random() * 10) + 5;
+        
+        button.innerHTML = 'Tahniah Semua! / Congratulations Everyone!';
+        showToast('Semua kumpulan menang! / All groups win!', 'success');
+      }, 3000);
+    }
+
+    function updateProgress() {
+      const progress = ((currentSlide + 1) / slides.length) * 100;
+      document.getElementById('progress-fill').style.width = `${progress}%`;
+    }
+
+    function updateNavigation() {
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const counter = document.getElementById('slide-counter');
+
+      prevBtn.disabled = currentSlide === 0;
+      nextBtn.disabled = currentSlide === slides.length - 1;
+
+      counter.textContent = `Slaid ${currentSlide + 1} / ${slides.length}`;
+
+      if (currentSlide === slides.length - 1) {
+        nextBtn.textContent = 'Tamat / Finish';
+      } else {
+        nextBtn.textContent = 'Seterusnya / Next →';
+      }
+    }
+
+    function nextSlide() {
+      if (currentSlide < slides.length - 1) {
+        currentSlide++;
+        renderSlide();
+        updateNavigation();
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlide > 0) {
+        currentSlide--;
+        renderSlide();
+        updateNavigation();
+      }
+    }
+
+    function restartLesson() {
+      currentSlide = 0;
+      userAnswers = [];
+      builders = {};
+      renderSlide();
+      updateNavigation();
+      showToast('Memulakan semula / Restarting', 'info');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      
+      const colors = {
+        success: 'bg-green-600',
+        error: 'bg-red-600',
+        info: 'bg-blue-600'
+      };
+      
+      toast.classList.add(colors[type] || colors.info);
+      toast.textContent = message;
+      
+      container.appendChild(toast);
+      
+      setTimeout(() => toast.classList.add('show'), 100);
+      setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => container.removeChild(toast), 500);
+      }, 3000);
+    }
+
+    function setupEventListeners() {
+      document.getElementById('nextBtn').addEventListener('click', nextSlide);
+      document.getElementById('prevBtn').addEventListener('click', prevSlide);
+
+      // Keyboard navigation
+      document.addEventListener('keydown', (e) => {
+        // Don't trigger shortcuts when typing in textarea
+        if (e.target.tagName === 'TEXTAREA') {
+          return;
+        }
+        
+        switch(e.key) {
+          case 'ArrowRight':
+            nextSlide();
+            break;
+          case 'ArrowLeft':
+            prevSlide();
+            break;
+          case 'f':
+          case 'F':
+            toggleFullscreen();
+            break;
+        }
+      });
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(err => {
+          showToast('Tidak dapat masuk skrin penuh / Cannot enter fullscreen', 'error');
+        });
+      } else {
+        document.exitFullscreen();
+      }
+    }
+
+    // Initialize the app when page loads
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'98d568ecc1230a32',t:'MTc2MDI1OTY1OC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
